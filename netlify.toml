@@ -1,0 +1,13 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# React Router uses client-side routing - without this, Netlify tries to find
+# a real file/folder at e.g. /customer/orders, finds nothing, and 404s
+# (or blank-pages) on any direct visit or refresh of a non-root route.
+# Routing every path to index.html and letting React Router take over from
+# there client-side is the standard SPA fix.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
