@@ -7,8 +7,9 @@ function readStoredUser() {
   const token = localStorage.getItem('token');
   const role = localStorage.getItem('role');
   const userId = localStorage.getItem('userId');
+  const email = localStorage.getItem('email');
   if (!token || !role || !userId) return null;
-  return { token, role, userId };
+  return { token, role, userId, email };
 }
 
 export function AuthProvider({ children }) {
@@ -26,17 +27,19 @@ export function AuthProvider({ children }) {
     }
   }, [user]);
 
-  function login(token, role, userId) {
+  function login(token, role, userId, email) {
     localStorage.setItem('token', token);
     localStorage.setItem('role', role);
     localStorage.setItem('userId', userId);
-    setUser({ token, role, userId });
+    if (email) localStorage.setItem('email', email);
+    setUser({ token, role, userId, email });
   }
 
   function logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('role');
     localStorage.removeItem('userId');
+    localStorage.removeItem('email');
     setUser(null);
   }
 

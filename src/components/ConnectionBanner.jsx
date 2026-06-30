@@ -28,7 +28,7 @@ export function ConnectionBanner() {
   if (connected || !everConnected) return null;
 
   return (
-    <div className="bg-yellow-50 px-4 py-2 text-center text-sm font-medium text-yellow-800">
+    <div className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-center text-sm font-medium text-warning">
       Reconnecting...
     </div>
   );

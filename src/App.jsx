@@ -1,8 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { ConnectionBanner } from './components/ConnectionBanner';
-import { Navbar } from './components/Navbar';
+import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
+import PendingApproval from './pages/auth/PendingApproval';
 import Unauthorized from './pages/Unauthorized';
 import CustomerOrders from './pages/customer/CustomerOrders';
 import CreateOrder from './pages/customer/CreateOrder';
@@ -15,21 +16,21 @@ function App() {
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/pending-approval" element={<PendingApproval />} />
       <Route path="/unauthorized" element={<Unauthorized />} />
 
       <Route
         path="/customer/*"
         element={
           <ProtectedRoute role="customer">
-            <div className="min-h-screen bg-gray-50">
-              <Navbar />
-              <ConnectionBanner />
+            <Layout>
               <Routes>
                 <Route path="orders" element={<CustomerOrders />} />
                 <Route path="create" element={<CreateOrder />} />
                 <Route path="track/:orderId" element={<TrackOrder />} />
               </Routes>
-            </div>
+            </Layout>
           </ProtectedRoute>
         }
       />
@@ -38,13 +39,11 @@ function App() {
         path="/driver/*"
         element={
           <ProtectedRoute role="driver">
-            <div className="min-h-screen bg-gray-50">
-              <Navbar />
-              <ConnectionBanner />
+            <Layout>
               <Routes>
                 <Route path="orders" element={<DriverOrders />} />
               </Routes>
-            </div>
+            </Layout>
           </ProtectedRoute>
         }
       />
@@ -53,13 +52,11 @@ function App() {
         path="/dispatcher/*"
         element={
           <ProtectedRoute role="dispatcher">
-            <div className="min-h-screen bg-gray-50">
-              <Navbar />
-              <ConnectionBanner />
+            <Layout>
               <Routes>
                 <Route path="dashboard" element={<Dashboard />} />
               </Routes>
-            </div>
+            </Layout>
           </ProtectedRoute>
         }
       />

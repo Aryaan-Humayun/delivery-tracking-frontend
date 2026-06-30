@@ -1,9 +1,9 @@
 const STATUS_STYLES = {
-  created: 'bg-gray-100 text-gray-700',
-  assigned: 'bg-blue-100 text-blue-700',
-  picked_up: 'bg-yellow-100 text-yellow-700',
-  in_transit: 'bg-orange-100 text-orange-700',
-  delivered: 'bg-green-100 text-green-700',
+  created: 'bg-gray-500/20 text-gray-300',
+  assigned: 'bg-accent text-white',
+  picked_up: 'bg-warning text-gray-900',
+  in_transit: 'bg-blue-500 text-white',
+  delivered: 'bg-success text-white',
 };
 
 const STATUS_LABELS = {
@@ -15,11 +15,11 @@ const STATUS_LABELS = {
 };
 
 export function StatusBadge({ status }) {
-  const style = STATUS_STYLES[status] ?? 'bg-gray-100 text-gray-700';
+  const style = STATUS_STYLES[status] ?? 'bg-gray-500/20 text-gray-300';
   const label = STATUS_LABELS[status] ?? status;
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${style}`}>
+    <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${style}`}>
       {label}
     </span>
   );

@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createOrder } from '../../api/orders';
+import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
 import { ErrorBanner, getErrorMessage } from '../../components/ErrorBanner';
+
+const INPUT_CLASSES =
+  'mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent';
+const LABEL_CLASSES = 'block text-sm font-medium text-muted';
 
 export default function CreateOrder() {
   const [pickupAddress, setPickupAddress] = useState('');
@@ -33,86 +39,80 @@ export default function CreateOrder() {
   }
 
   return (
-    <div className="mx-auto max-w-lg p-8">
-      <h1 className="text-2xl font-semibold text-gray-900">Create Order</h1>
+    <div className="mx-auto max-w-[560px]">
+      <h1 className="text-2xl font-semibold text-fg">Create Order</h1>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
-        <div>
-          <label htmlFor="pickupAddress" className="block text-sm font-medium text-gray-700">
-            Pickup address
-          </label>
-          <input
-            id="pickupAddress"
-            type="text"
-            required
-            value={pickupAddress}
-            onChange={(e) => setPickupAddress(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          />
-        </div>
+      <Card className="mt-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="pickupAddress" className={LABEL_CLASSES}>
+              Pickup address
+            </label>
+            <input
+              id="pickupAddress"
+              type="text"
+              required
+              value={pickupAddress}
+              onChange={(e) => setPickupAddress(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
 
-        <div>
-          <label htmlFor="dropoffAddress" className="block text-sm font-medium text-gray-700">
-            Dropoff address
-          </label>
-          <input
-            id="dropoffAddress"
-            type="text"
-            required
-            value={dropoffAddress}
-            onChange={(e) => setDropoffAddress(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          />
-        </div>
+          <div>
+            <label htmlFor="dropoffAddress" className={LABEL_CLASSES}>
+              Dropoff address
+            </label>
+            <input
+              id="dropoffAddress"
+              type="text"
+              required
+              value={dropoffAddress}
+              onChange={(e) => setDropoffAddress(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
 
-        <div>
-          <label htmlFor="packageDescription" className="block text-sm font-medium text-gray-700">
-            Package description
-          </label>
-          <input
-            id="packageDescription"
-            type="text"
-            required
-            value={packageDescription}
-            onChange={(e) => setPackageDescription(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          />
-        </div>
+          <div>
+            <label htmlFor="packageDescription" className={LABEL_CLASSES}>
+              Package description
+            </label>
+            <input
+              id="packageDescription"
+              type="text"
+              required
+              value={packageDescription}
+              onChange={(e) => setPackageDescription(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
 
-        <div>
-          <label htmlFor="weight" className="block text-sm font-medium text-gray-700">
-            Weight (kg, optional)
-          </label>
-          <input
-            id="weight"
-            type="number"
-            min="0"
-            step="0.1"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          />
-        </div>
+          <div>
+            <label htmlFor="weight" className={LABEL_CLASSES}>
+              Weight (kg, optional)
+            </label>
+            <input
+              id="weight"
+              type="number"
+              min="0"
+              step="0.1"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              className={INPUT_CLASSES}
+            />
+          </div>
 
-        {error && <ErrorBanner message={error} />}
+          <ErrorBanner message={error} />
 
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? 'Creating...' : 'Create Order'}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/customer/orders')}
-            className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
+          <div className="flex gap-3 pt-2">
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? 'Creating...' : 'Create Order'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => navigate('/customer/orders')}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }

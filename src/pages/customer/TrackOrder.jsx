@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import L from 'leaflet';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import { getOrder } from '../../api/orders';
 import { getDriverLocation } from '../../api/drivers';
+import { Card } from '../../components/Card';
 import { ErrorBanner, getErrorMessage } from '../../components/ErrorBanner';
 import { Spinner } from '../../components/Spinner';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -11,6 +13,16 @@ import { socket } from '../../socket/socket';
 
 const PAKISTAN_CENTER = [30, 70];
 const DEFAULT_ZOOM = 6;
+const DARK_TILE_URL = 'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png';
+const DARK_TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+const driverIcon = L.divIcon({
+  className: '',
+  html: '<div style="width:16px;height:16px;border-radius:50%;background:#6366f1;border:3px solid #f1f5f9;box-shadow:0 0 0 4px rgba(99,102,241,0.35);"></div>',
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
 
 export default function TrackOrder() {
   const { orderId } = useParams();
@@ -35,7 +47,7 @@ export default function TrackOrder() {
 
     function handleNotification(payload) {
       if (Number(payload.orderId) === numericOrderId) {
-        addToast(payload.message);
+        addToast(payload.message, payload.status === 'delivered' ? 'success' : 'info');
       }
     }
 
@@ -81,47 +93,23 @@ export default function TrackOrder() {
   }, [orderId]);
 
   return (
-    <div className="mx-auto max-w-3xl p-8">
-      <Link to="/customer/orders" className="text-sm text-indigo-600 hover:underline">
+    <div>
+      <Link to="/customer/orders" className="text-sm text-accent hover:underline">
         &larr; Back to orders
       </Link>
 
-      <h1 className="mt-2 text-2xl font-semibold text-gray-900">Track Order</h1>
+      <h1 className="mt-2 text-2xl font-semibold text-fg">Track Order</h1>
 
       {loading && <Spinner label="Loading order..." />}
       {!loading && error && <div className="mt-4"><ErrorBanner message={error} /></div>}
 
       {!loading && !error && order && (
-        <>
-          <div className="mt-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-gray-900">Order #{order.id}</span>
-              <StatusBadge status={order.status} />
-            </div>
-            <dl className="mt-3 space-y-1 text-sm text-gray-600">
-              <div className="flex gap-2">
-                <dt className="font-medium text-gray-500">Driver:</dt>
-                <dd>{order.driverId ? `Driver #${order.driverId}` : 'Not yet assigned'}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="font-medium text-gray-500">Pickup:</dt>
-                <dd>{order.pickupAddress}</dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="font-medium text-gray-500">Dropoff:</dt>
-                <dd>{order.dropoffAddress}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="mt-4 overflow-hidden rounded-lg border border-gray-200" style={{ height: '400px' }}>
+        <div className="mt-4 flex flex-col gap-4 lg:flex-row">
+          <div className="overflow-hidden rounded-xl border border-border lg:w-[65%]" style={{ height: '65vh' }}>
             <MapContainer center={PAKISTAN_CENTER} zoom={DEFAULT_ZOOM} style={{ height: '100%', width: '100%' }}>
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
+              <TileLayer attribution={DARK_TILE_ATTRIBUTION} url={DARK_TILE_URL} />
               {driverLocation && (
-                <Marker position={[driverLocation.latitude, driverLocation.longitude]}>
+                <Marker position={[driverLocation.latitude, driverLocation.longitude]} icon={driverIcon}>
                   <Popup>
                     Driver #{driverLocation.driverId}
                     <br />
@@ -131,12 +119,31 @@ export default function TrackOrder() {
               )}
             </MapContainer>
           </div>
-          {!driverLocation && (
-            <p className="mt-2 text-xs text-gray-500">
-              No live location yet for this driver. Live tracking is coming in Day 3.
-            </p>
-          )}
-        </>
+
+          <Card className="lg:w-[35%]">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-fg">Order #{order.id}</span>
+              <StatusBadge status={order.status} />
+            </div>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div>
+                <dt className="text-muted">Driver</dt>
+                <dd className="mt-0.5 text-fg">{order.driverId ? `Driver #${order.driverId}` : 'Not yet assigned'}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Pickup</dt>
+                <dd className="mt-0.5 text-fg">{order.pickupAddress}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Dropoff</dt>
+                <dd className="mt-0.5 text-fg">{order.dropoffAddress}</dd>
+              </div>
+            </dl>
+            {!driverLocation && (
+              <p className="mt-4 text-xs text-muted">No live location yet for this driver.</p>
+            )}
+          </Card>
+        </div>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listOrders, updateOrderStatus } from '../../api/orders';
+import { Card } from '../../components/Card';
 import { ErrorBanner, getErrorMessage } from '../../components/ErrorBanner';
 import { Spinner } from '../../components/Spinner';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -7,9 +8,9 @@ import { useToast } from '../../components/Toast';
 import { socket } from '../../socket/socket';
 
 const NEXT_ACTION = {
-  assigned: { label: 'Mark Picked Up', nextStatus: 'picked_up' },
-  picked_up: { label: 'Mark In Transit', nextStatus: 'in_transit' },
-  in_transit: { label: 'Mark Delivered', nextStatus: 'delivered' },
+  assigned: { label: 'Mark Picked Up', nextStatus: 'picked_up', buttonClasses: 'bg-warning text-gray-900 hover:bg-amber-400' },
+  picked_up: { label: 'Mark In Transit', nextStatus: 'in_transit', buttonClasses: 'bg-blue-500 text-white hover:bg-blue-600' },
+  in_transit: { label: 'Mark Delivered', nextStatus: 'delivered', buttonClasses: 'bg-success text-white hover:bg-green-600' },
 };
 
 export default function DriverOrders() {
@@ -62,52 +63,66 @@ export default function DriverOrders() {
     }
   }
 
+  // Display-only ordering: active deliveries pinned above completed ones,
+  // without altering the data fetched or its underlying order.
+  const sortedOrders = [...orders].sort(
+    (a, b) => (a.status === 'delivered' ? 1 : 0) - (b.status === 'delivered' ? 1 : 0)
+  );
+
   return (
-    <div className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-semibold text-gray-900">Your Deliveries</h1>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-2xl font-semibold text-fg">Your Deliveries</h1>
 
       <div className="mt-6 space-y-4">
         {loading && <Spinner label="Loading your deliveries..." />}
         {!loading && <ErrorBanner message={error} />}
 
         {!loading && !error && orders.length === 0 && (
-          <p className="rounded-md border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+          <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted">
             No deliveries assigned to you yet.
           </p>
         )}
 
         {!loading &&
-          orders.map((order) => {
+          sortedOrders.map((order) => {
             const action = NEXT_ACTION[order.status];
+            const isDelivered = order.status === 'delivered';
             return (
-              <div key={order.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+              <Card
+                key={order.id}
+                className={
+                  isDelivered
+                    ? 'opacity-60'
+                    : 'border-l-4 border-l-accent'
+                }
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-gray-900">Order #{order.id}</span>
+                  <span className="text-sm font-semibold text-fg">Order #{order.id}</span>
                   <StatusBadge status={order.status} />
                 </div>
-                <dl className="mt-3 space-y-1 text-sm text-gray-600">
+                <dl className="mt-3 space-y-1 text-sm text-muted">
                   <div className="flex gap-2">
-                    <dt className="font-medium text-gray-500">Customer:</dt>
-                    <dd>Customer #{order.customerId}</dd>
+                    <dt className="font-medium">Customer:</dt>
+                    <dd className="text-fg">Customer #{order.customerId}</dd>
                   </div>
                   <div className="flex gap-2">
-                    <dt className="font-medium text-gray-500">Pickup:</dt>
-                    <dd>{order.pickupAddress}</dd>
+                    <dt className="font-medium">Pickup:</dt>
+                    <dd className="text-fg">{order.pickupAddress}</dd>
                   </div>
                   <div className="flex gap-2">
-                    <dt className="font-medium text-gray-500">Dropoff:</dt>
-                    <dd>{order.dropoffAddress}</dd>
+                    <dt className="font-medium">Dropoff:</dt>
+                    <dd className="text-fg">{order.dropoffAddress}</dd>
                   </div>
                   <div className="flex gap-2">
-                    <dt className="font-medium text-gray-500">Package:</dt>
-                    <dd>
+                    <dt className="font-medium">Package:</dt>
+                    <dd className="text-fg">
                       {order.packageDescription}
                       {order.packageWeightKg ? ` (${order.packageWeightKg} kg)` : ''}
                     </dd>
                   </div>
                   <div className="flex gap-2">
-                    <dt className="font-medium text-gray-500">Created:</dt>
-                    <dd>{new Date(order.createdAt).toLocaleString()}</dd>
+                    <dt className="font-medium">Created:</dt>
+                    <dd className="text-fg">{new Date(order.createdAt).toLocaleString()}</dd>
                   </div>
                 </dl>
 
@@ -117,21 +132,21 @@ export default function DriverOrders() {
                   </div>
                 )}
 
-                <div className="mt-3">
+                <div className="mt-4">
                   {action ? (
                     <button
                       type="button"
                       disabled={updatingId === order.id}
                       onClick={() => handleTransition(order, action.nextStatus)}
-                      className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      className={`w-full rounded-lg px-5 py-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${action.buttonClasses}`}
                     >
                       {updatingId === order.id ? 'Updating...' : action.label}
                     </button>
                   ) : (
-                    <span className="text-sm font-medium text-green-700">Completed</span>
+                    <span className="text-sm font-medium text-success">Completed</span>
                   )}
                 </div>
-              </div>
+              </Card>
             );
           })}
       </div>

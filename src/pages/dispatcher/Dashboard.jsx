@@ -1,21 +1,30 @@
 import { useEffect, useState } from 'react';
 import { listDrivers } from '../../api/drivers';
+import { approveDriver, listPendingDrivers, rejectDriver } from '../../api/dispatcher';
 import { listOrders, updateOrderStatus } from '../../api/orders';
+import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
 import { ErrorBanner, getErrorMessage } from '../../components/ErrorBanner';
+import { BoxIcon, PersonIcon } from '../../components/Icons';
 import { Spinner } from '../../components/Spinner';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useToast } from '../../components/Toast';
 import { socket } from '../../socket/socket';
 
 const DRIVER_STATUS_DOT = {
-  online: 'bg-green-500',
-  offline: 'bg-gray-400',
-  busy: 'bg-yellow-500',
+  online: 'bg-success',
+  offline: 'bg-gray-500',
+  busy: 'bg-warning',
 };
+
+const SELECT_CLASSES =
+  'mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent';
 
 export default function Dashboard() {
   const [drivers, setDrivers] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [pendingDrivers, setPendingDrivers] = useState([]);
+  const [pendingActionId, setPendingActionId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -32,13 +41,45 @@ export default function Dashboard() {
     setLoading(true);
     setError('');
     try {
-      const [driversRes, ordersRes] = await Promise.all([listDrivers(), listOrders()]);
+      const [driversRes, ordersRes, pendingRes] = await Promise.all([
+        listDrivers(),
+        listOrders(),
+        listPendingDrivers(),
+      ]);
       setDrivers(driversRes.data.drivers);
       setOrders(ordersRes.data.orders);
+      setPendingDrivers(pendingRes.data.drivers);
     } catch (err) {
       setError(getErrorMessage(err, 'Could not load the dashboard.'));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleApprove(driverId) {
+    setPendingActionId(driverId);
+    try {
+      await approveDriver(driverId);
+      setPendingDrivers((prev) => prev.filter((d) => d.id !== driverId));
+      addToast('Driver approved.', 'success');
+      load();
+    } catch (err) {
+      addToast(getErrorMessage(err, 'Could not approve this driver.'), 'error');
+    } finally {
+      setPendingActionId(null);
+    }
+  }
+
+  async function handleReject(driverId) {
+    setPendingActionId(driverId);
+    try {
+      await rejectDriver(driverId);
+      setPendingDrivers((prev) => prev.filter((d) => d.id !== driverId));
+      addToast('Driver application rejected.', 'info');
+    } catch (err) {
+      addToast(getErrorMessage(err, 'Could not reject this driver.'), 'error');
+    } finally {
+      setPendingActionId(null);
     }
   }
 
@@ -60,7 +101,7 @@ export default function Dashboard() {
 
     function handleNotification(payload) {
       if (payload.status === 'delivered') {
-        addToast(payload.message);
+        addToast(payload.message, 'success');
       }
     }
 
@@ -112,104 +153,162 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl p-8">
-      <h1 className="text-2xl font-semibold text-gray-900">Dispatcher Dashboard</h1>
+    <div className="mx-auto max-w-6xl">
+      <h1 className="text-2xl font-semibold text-fg">Dispatcher Dashboard</h1>
 
       {loading && <Spinner label="Loading dashboard..." />}
       {!loading && error && <div className="mt-4"><ErrorBanner message={error} /></div>}
 
+      {!loading && !error && pendingDrivers.length > 0 && (
+        <section className="mt-6">
+          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted">
+            Pending Drivers
+            <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-bold text-gray-900">
+              {pendingDrivers.length}
+            </span>
+          </h2>
+          <Card className="mt-3 overflow-x-auto p-0">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
+                  <th className="px-4 py-3 font-medium">Name</th>
+                  <th className="px-4 py-3 font-medium">Email</th>
+                  <th className="px-4 py-3 font-medium">Phone</th>
+                  <th className="px-4 py-3 font-medium">Vehicle</th>
+                  <th className="px-4 py-3 font-medium">Registered</th>
+                  <th className="px-4 py-3 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingDrivers.map((driver) => (
+                  <tr key={driver.id} className="border-b border-border/60 last:border-b-0">
+                    <td className="px-4 py-3 text-fg">{driver.name}</td>
+                    <td className="px-4 py-3 text-fg">{driver.email}</td>
+                    <td className="px-4 py-3 text-fg">{driver.phone}</td>
+                    <td className="px-4 py-3 capitalize text-fg">{driver.vehicleType}</td>
+                    <td className="px-4 py-3 text-fg">{new Date(driver.registeredAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={pendingActionId === driver.id}
+                          onClick={() => handleApprove(driver.id)}
+                          className="rounded-lg bg-success px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pendingActionId === driver.id}
+                          onClick={() => handleReject(driver.id)}
+                          className="rounded-lg bg-danger px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </section>
+      )}
+
       {!loading && !error && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section>
-            <h2 className="text-lg font-medium text-gray-900">Active Drivers</h2>
-            <div className="mt-3 space-y-2">
-              {drivers.length === 0 && (
-                <p className="rounded-md border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
-                  No active drivers.
-                </p>
+        <div className="mt-6 flex flex-col gap-6 lg:flex-row">
+          <section className="shrink-0 lg:w-[340px]">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Active Drivers</h2>
+            <Card className="mt-3 p-3">
+              {drivers.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted">
+                  <PersonIcon className="h-8 w-8 text-muted" />
+                  <span>No active drivers.</span>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {drivers.map((driver, index) => {
+                    const status = liveStatus[driver.id] ?? driver.status;
+                    const location = liveLocation[driver.id];
+                    return (
+                      <div
+                        key={driver.id}
+                        className={`flex items-center gap-3 px-2 py-2.5 ${index !== 0 ? 'border-t border-border' : ''}`}
+                      >
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${DRIVER_STATUS_DOT[status] ?? 'bg-gray-500'}`} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-fg">{driver.name}</p>
+                          <p className="truncate text-xs capitalize text-muted">
+                            {driver.vehicleType}
+                            {location && ` · last seen ${new Date(location.timestamp).toLocaleTimeString()}`}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
-              {drivers.map((driver) => {
-                const status = liveStatus[driver.id] ?? driver.status;
-                const location = liveLocation[driver.id];
-                return (
-                  <div
-                    key={driver.id}
-                    className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{driver.name}</p>
-                      <p className="text-xs text-gray-500 capitalize">{driver.vehicleType}</p>
-                      {location && (
-                        <p className="mt-0.5 text-xs text-gray-400">
-                          Last seen: {location.latitude.toFixed(3)}, {location.longitude.toFixed(3)} at{' '}
-                          {new Date(location.timestamp).toLocaleTimeString()}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 rounded-full ${DRIVER_STATUS_DOT[status] ?? 'bg-gray-400'}`} />
-                      <span className="text-xs capitalize text-gray-600">{status}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            </Card>
           </section>
 
-          <section>
-            <h2 className="text-lg font-medium text-gray-900">All Orders</h2>
-            <div className="mt-3 space-y-2">
-              {orders.length === 0 && (
-                <p className="rounded-md border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">
-                  No orders yet.
-                </p>
-              )}
-              {orders.map((order) => (
-                <div key={order.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-gray-900">Order #{order.id}</span>
-                    <StatusBadge status={order.status} />
-                  </div>
-                  <dl className="mt-2 space-y-1 text-sm text-gray-600">
-                    <div className="flex gap-2">
-                      <dt className="font-medium text-gray-500">Customer:</dt>
-                      <dd>Customer #{order.customerId}</dd>
-                    </div>
-                    <div className="flex gap-2">
-                      <dt className="font-medium text-gray-500">Driver:</dt>
-                      <dd>{driverName(order.driverId)}</dd>
-                    </div>
-                  </dl>
-
-                  {order.status === 'created' && (
-                    <button
-                      type="button"
-                      onClick={() => openAssignModal(order)}
-                      className="mt-3 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
-                    >
-                      Assign Driver
-                    </button>
-                  )}
+          <section className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">All Orders</h2>
+            <Card className="mt-3 overflow-x-auto p-0">
+              {orders.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted">
+                  <BoxIcon className="h-8 w-8 text-muted" />
+                  <span>No orders yet.</span>
                 </div>
-              ))}
-            </div>
+              ) : (
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
+                      <th className="px-4 py-3 font-medium">Order #</th>
+                      <th className="px-4 py-3 font-medium">Customer</th>
+                      <th className="px-4 py-3 font-medium">Driver</th>
+                      <th className="px-4 py-3 font-medium">Status</th>
+                      <th className="px-4 py-3 font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((order) => (
+                      <tr key={order.id} className="border-b border-border/60 last:border-b-0">
+                        <td className="px-4 py-3 text-fg">#{order.id}</td>
+                        <td className="px-4 py-3 text-fg">Customer #{order.customerId}</td>
+                        <td className="px-4 py-3 text-fg">{driverName(order.driverId)}</td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={order.status} />
+                        </td>
+                        <td className="px-4 py-3">
+                          {order.status === 'created' && (
+                            <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={() => openAssignModal(order)}>
+                              Assign Driver
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
           </section>
         </div>
       )}
 
       {assigningOrder && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-lg">
-            <h3 className="text-lg font-semibold text-gray-900">Assign Driver to Order #{assigningOrder.id}</h3>
+        <div className="fixed inset-0 flex items-center justify-center bg-black/60 p-4">
+          <Card className="w-full max-w-sm">
+            <h3 className="text-lg font-semibold text-fg">Assign Driver to Order #{assigningOrder.id}</h3>
 
-            <label htmlFor="driver-select" className="mt-4 block text-sm font-medium text-gray-700">
+            <label htmlFor="driver-select" className="mt-4 block text-sm font-medium text-muted">
               Driver
             </label>
             <select
               id="driver-select"
               value={selectedDriverId}
               onChange={(e) => setSelectedDriverId(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className={SELECT_CLASSES}
             >
               <option value="">Select a driver...</option>
               {drivers.map((driver) => (
@@ -226,23 +325,14 @@ export default function Dashboard() {
             )}
 
             <div className="mt-5 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={closeAssignModal}
-                className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
+              <Button variant="secondary" onClick={closeAssignModal}>
                 Cancel
-              </button>
-              <button
-                type="button"
-                disabled={assigning}
-                onClick={confirmAssign}
-                className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
+              </Button>
+              <Button disabled={assigning} onClick={confirmAssign}>
                 {assigning ? 'Assigning...' : 'Confirm'}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>

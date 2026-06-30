@@ -4,13 +4,19 @@ const ToastContext = createContext(null);
 
 const AUTO_DISMISS_MS = 4000;
 
+const TYPE_BORDER = {
+  success: 'border-l-success',
+  error: 'border-l-danger',
+  info: 'border-l-accent',
+};
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const nextId = useRef(1);
 
-  const addToast = useCallback((message) => {
+  const addToast = useCallback((message, type = 'info') => {
     const id = nextId.current++;
-    setToasts((prev) => [...prev, { id, message }]);
+    setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((toast) => toast.id !== id));
     }, AUTO_DISMISS_MS);
@@ -23,7 +29,7 @@ export function ToastProvider({ children }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="rounded-md bg-gray-900 px-4 py-3 text-sm text-white shadow-lg"
+            className={`rounded-lg border-l-4 bg-surface px-4 py-3 text-sm text-fg shadow-lg shadow-black/30 ${TYPE_BORDER[toast.type] ?? TYPE_BORDER.info}`}
           >
             {toast.message}
           </div>

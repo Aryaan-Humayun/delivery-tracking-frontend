@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { login as loginRequest } from '../../api/auth';
 import { useAuth } from '../../context/AuthContext';
+import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { ErrorBanner } from '../../components/ErrorBanner';
 
 const ROLE_REDIRECTS = {
   customer: '/customer/orders',
@@ -26,11 +29,16 @@ export default function Login() {
       const { data } = await loginRequest(email, password);
       const { token, user } = data;
 
-      login(token, user.role, user.id);
+      login(token, user.role, user.id, user.email);
       navigate(ROLE_REDIRECTS[user.role] ?? '/login');
     } catch (err) {
-      if (err.response?.data?.error) {
-        setError(err.response.data.error);
+      const serverMessage = err.response?.data?.error;
+      if (err.response?.status === 403 && /pending/i.test(serverMessage ?? '')) {
+        setError('Your account is pending approval. A dispatcher will review your application shortly.');
+      } else if (err.response?.status === 403 && /suspended/i.test(serverMessage ?? '')) {
+        setError('Your account has been suspended. Please contact support.');
+      } else if (serverMessage) {
+        setError(serverMessage);
       } else if (err.request) {
         setError('Could not reach the server. Please check your connection and try again.');
       } else {
@@ -42,14 +50,16 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-sm rounded-lg bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-semibold text-gray-900">Sign in</h1>
-        <p className="mt-1 text-sm text-gray-500">Track and manage deliveries in real time.</p>
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
+      <Card className="w-full max-w-[400px]">
+        <h1 className="text-2xl font-semibold text-fg">
+          Delivery <span className="text-accent">Tracking</span>
+        </h1>
+        <p className="mt-1 text-sm text-muted">Track and manage deliveries in real time</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="email" className="block text-sm font-medium text-muted">
               Email
             </label>
             <input
@@ -59,12 +69,12 @@ export default function Login() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="password" className="block text-sm font-medium text-muted">
               Password
             </label>
             <input
@@ -74,23 +84,24 @@ export default function Login() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
             />
           </div>
 
-          {error && (
-            <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-          )}
+          <ErrorBanner message={error} />
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? 'Signing in...' : 'Sign in'}
-          </button>
+          </Button>
         </form>
-      </div>
+
+        <p className="mt-4 text-center text-sm text-muted">
+          Don't have an account?{' '}
+          <Link to="/register" className="text-accent hover:underline">
+            Register
+          </Link>
+        </p>
+      </Card>
     </div>
   );
 }
